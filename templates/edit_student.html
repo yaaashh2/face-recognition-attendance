@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Edit Student - SmartFace</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <script>if (localStorage.getItem('theme') === 'dark') document.body.classList.add('dark-theme');</script>
+
+    <div class="dashboard-container">
+        <div class="sidebar">
+            <div class="logo-area"><i class="fa-solid fa-face-viewfinder"></i> SmartFace</div>
+            <a href="/dashboard" class="nav-link"><i class="fa-solid fa-border-all"></i> Dashboard</a>
+            <a href="/students" class="nav-link"><i class="fa-solid fa-users"></i> Students</a>
+            <a href="/add_student" class="nav-link"><i class="fa-solid fa-user-plus"></i> Enroll Student</a>
+            <a href="/reports" class="nav-link"><i class="fa-solid fa-chart-pie"></i> Reports</a>
+            <a href="/attendance" class="nav-link"><i class="fa-solid fa-vr-cardboard"></i> AR Scanner</a>
+            <a href="/train_model" class="nav-link"><i class="fa-solid fa-brain"></i> Train AI</a>
+            <a href="#" id="theme-toggle" class="nav-link"><i class="fa-solid fa-moon"></i> Dark Mode</a>
+            <a href="/logout" class="nav-link logout"><i class="fa-solid fa-arrow-right-from-bracket"></i> Logout</a>
+        </div>
+
+        <div class="main-content">
+            <div class="header">
+                <div>
+                    <h2 style="margin: 0; font-weight: 700;">Edit Student</h2>
+                    <p style="margin: 5px 0 0 0; color: var(--text-secondary);">Update profile details</p>
+                </div>
+            </div>
+
+            <div class="bento-card" style="max-width: 600px;">
+                <form action="/edit_student/{{ student.student_id }}" method="POST">
+                    <label style="color: var(--text-secondary); font-size: 13px; font-weight: 700; margin-bottom: 8px; display: block;">ROLL NUMBER</label>
+                    <input type="text" name="roll_number" required value="{{ student.roll_number }}">
+
+                    <label style="color: var(--text-secondary); font-size: 13px; font-weight: 700; margin-bottom: 8px; display: block;">FULL NAME</label>
+                    <input type="text" name="name" required value="{{ student.name }}">
+
+                    <label style="color: var(--text-secondary); font-size: 13px; font-weight: 700; margin-bottom: 8px; display: block;">DEPARTMENT</label>
+                    <input type="text" name="department" required value="{{ student.department }}">
+
+                    <label style="color: var(--text-secondary); font-size: 13px; font-weight: 700; margin-bottom: 8px; display: block;">SEMESTER</label>
+                    <input type="text" name="semester" required value="{{ student.semester }}">
+
+                    <button type="submit" class="glass-btn" style="background: var(--accent); width: 100%; border: none; cursor: pointer; margin-top: 10px;">Save Changes <i class="fa-solid fa-check"></i></button>
+                </form>
+            </div>
+        </div>
+    </div>
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Login - SmartFace AR</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            background: linear-gradient(135deg, var(--bg-color) 0%, #e2e8f0 100%);
+        }
+        .dark-theme body {
+            background: linear-gradient(135deg, var(--bg-color) 0%, #1e293b 100%);
+        }
+        .login-card {
+            background: var(--card-bg);
+            padding: 50px;
+            border-radius: 24px;
+            box-shadow: var(--card-shadow);
+            width: 100%;
+            max-width: 450px;
+            border: 1px solid var(--border-color);
+        }
+    </style>
+</head>
+<body class="dark-theme"> 
+    <script>if (localStorage.getItem('theme') === 'light') document.body.classList.remove('dark-theme');</script>
+
+    <div class="login-card">
+        <div class="logo-area" style="justify-content: center; margin-bottom: 20px; font-size: 32px;">
+            <i class="fa-solid fa-face-viewfinder"></i> SmartFace
+        </div>
+        <p style="text-align: center; color: var(--text-secondary); margin-bottom: 40px; font-size: 15px;">Advanced AR Attendance System</p>
+        
+        <form action="/" method="POST">
+            <label style="color: var(--text-secondary); font-size: 13px; font-weight: 700; margin-bottom: 8px; display: block;">ADMIN USERNAME</label>
+            <input type="text" name="username" required placeholder="admin">
+            
+            <label style="color: var(--text-secondary); font-size: 13px; font-weight: 700; margin-bottom: 8px; display: block;">PASSWORD</label>
+            <input type="password" name="password" required placeholder="••••••••">
+            
+            <button type="submit" class="glass-btn" style="background: var(--accent); width: 100%; border: none; cursor: pointer; font-size: 16px; padding: 16px; margin-top: 10px;">
+                Secure Login <i class="fa-solid fa-lock" style="margin-left: 8px;"></i>
+            </button>
+        </form>
+    </div>
+</body>
+</html>

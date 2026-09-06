@@ -1,0 +1,14 @@
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+
+# Local attendance records and captured face data
+database/*
+exports/*
+face_data/*
+
+# Local environment and editor files
+.env
+.vscode/
+*.log

@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Reports - SmartFace</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <script>if (localStorage.getItem('theme') === 'dark') document.body.classList.add('dark-theme');</script>
+
+    <div class="dashboard-container">
+        <div class="sidebar">
+            <div class="logo-area"><i class="fa-solid fa-face-viewfinder"></i> SmartFace</div>
+            <a href="/dashboard" class="nav-link"><i class="fa-solid fa-border-all"></i> Dashboard</a>
+            <a href="/students" class="nav-link"><i class="fa-solid fa-users"></i> Students</a>
+            <a href="/add_student" class="nav-link"><i class="fa-solid fa-user-plus"></i> Enroll Student</a>
+            <a href="/reports" class="nav-link active"><i class="fa-solid fa-chart-pie"></i> Reports</a>
+            <a href="/attendance" class="nav-link"><i class="fa-solid fa-vr-cardboard"></i> AR Scanner</a>
+            <a href="/train_model" class="nav-link"><i class="fa-solid fa-brain"></i> Train AI</a>
+            <a href="#" id="theme-toggle" class="nav-link"><i class="fa-solid fa-moon"></i> Dark Mode</a>
+            <a href="/logout" class="nav-link logout"><i class="fa-solid fa-arrow-right-from-bracket"></i> Logout</a>
+        </div>
+
+        <div class="main-content">
+            <div class="header">
+                <div>
+                    <h2 style="margin: 0; font-weight: 700;">Today's Attendance</h2>
+                    <p style="margin: 5px 0 0 0; color: var(--text-secondary);">Date: {{ date }}</p>
+                </div>
+            </div>
+
+            <div class="bento-card">
+                <table style="width: 100%; border-collapse: collapse; text-align: left;">
+                    <thead>
+                        <tr style="border-bottom: 1px solid rgba(255,255,255,0.1); color: var(--text-secondary);">
+                            <th>Roll No.</th>
+                            <th>Name</th>
+                            <th>Department</th>
+                            <th>Scan Time</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in records %}
+                        <tr>
+                            <td style="font-weight: 600; color: var(--accent);">{{ row.roll_number }}</td>
+                            <td style="font-weight: 600;">{{ row.name }}</td>
+                            <td>{{ row.department }}</td>
+                            <td>{{ row.time }}</td>
+                            <td><span style="background: rgba(16, 185, 129, 0.2); color: #10b981; padding: 5px 12px; border-radius: 20px; font-size: 12px; font-weight: 600;"><i class="fa-solid fa-check"></i> {{ row.status }}</span></td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="5" style="padding: 30px; text-align: center; color: var(--text-secondary);">No attendance recorded yet today! Open the AR Scanner to test it.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>

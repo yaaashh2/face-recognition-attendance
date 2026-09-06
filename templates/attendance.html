@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>AR Scanner - SmartFace</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .ar-container {
+            border-radius: 20px;
+            overflow: hidden;
+            border: 4px solid #10b981;
+            box-shadow: 0 0 40px rgba(16, 185, 129, 0.3);
+            display: inline-block;
+            background: #000;
+        }
+    </style>
+</head>
+<body>
+    <script>if (localStorage.getItem('theme') === 'dark') document.body.classList.add('dark-theme');</script>
+
+    <div class="dashboard-container">
+        <div class="sidebar">
+            <div class="logo-area"><i class="fa-solid fa-face-viewfinder"></i> SmartFace</div>
+            <a href="/dashboard" class="nav-link"><i class="fa-solid fa-border-all"></i> Dashboard</a>
+            <a href="/students" class="nav-link"><i class="fa-solid fa-users"></i> Students</a>
+            <a href="/add_student" class="nav-link"><i class="fa-solid fa-user-plus"></i> Enroll Student</a>
+            <a href="/reports" class="nav-link"><i class="fa-solid fa-chart-pie"></i> Reports</a>
+            <a href="/attendance" class="nav-link active"><i class="fa-solid fa-vr-cardboard"></i> AR Scanner</a>
+            <a href="/train_model" class="nav-link"><i class="fa-solid fa-brain"></i> Train AI</a>
+            <a href="#" id="theme-toggle" class="nav-link"><i class="fa-solid fa-moon"></i> Dark Mode</a>
+            <a href="/logout" class="nav-link logout"><i class="fa-solid fa-arrow-right-from-bracket"></i> Logout</a>
+        </div>
+
+        <div class="main-content">
+            <div class="header">
+                <div>
+                    <h2 style="margin: 0; font-weight: 700;">Live AR Attendance</h2>
+                    <p style="margin: 5px 0 0 0; color: var(--text-secondary);">Detecting Heroes and Villains...</p>
+                </div>
+            </div>
+
+            <div class="bento-card" style="text-align: center;">
+                <div class="ar-container">
+                    <img src="{{ url_for('ar_video_feed') }}" width="640" height="480">
+                </div>
+            </div>
+        </div>
+    </div>
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>
