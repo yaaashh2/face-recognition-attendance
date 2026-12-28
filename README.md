@@ -25,11 +25,23 @@ venv\Scripts\Activate.ps1
 python -m pip install flask mysql-connector-python opencv-contrib-python numpy
 ```
 
-## Database Setup
+## Database & Environment Setup
 
-Create a MySQL database named `face_attendance` and configure the `admins`, `students`, and `attendance` tables expected by `app.py`.
+1. Create the MySQL database and tables using the included [`schema.sql`](schema.sql):
 
-Update the database connection settings in `app.py` for the local MySQL username, password, and database. For production use, move these values to environment variables instead of committing credentials.
+   ```powershell
+   mysql -u root -p < schema.sql
+   ```
+
+2. Configure environment variables (see [`.env.example`](.env.example)):
+
+   ```powershell
+   $env:SECRET_KEY="your-random-secret"
+   $env:MYSQL_HOST="localhost"
+   $env:MYSQL_USER="root"
+   $env:MYSQL_PASSWORD="your-mysql-password"
+   $env:MYSQL_DATABASE="face_attendance"
+   ```
 
 ## Run
 

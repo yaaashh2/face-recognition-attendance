@@ -1,5 +1,5 @@
 from datetime import datetime
-from flask import Flask, render_template, request, redirect, url_for, flash, session, Response
+from flask import Flask, render_template, request, redirect, url_for, flash, session, Response, abort
 import mysql.connector
 import cv2
 import os
@@ -17,14 +17,14 @@ if not os.path.exists('face_data'):
     os.makedirs('face_data')
 
 app = Flask(__name__)
-app.secret_key = 'your_secret_key_here'
+app.secret_key = os.getenv('SECRET_KEY') or os.urandom(24)
 
-# Database configuration
+# Database configuration (loaded from environment variables)
 db_config = {
-    'host': 'localhost',
-    'user': 'root',
-    'password': 'Yash@2008', # <-- CHANGE THIS to your MySQL password if needed
-    'database': 'face_attendance'
+    'host': os.getenv('MYSQL_HOST', 'localhost'),
+    'user': os.getenv('MYSQL_USER', 'root'),
+    'password': os.getenv('MYSQL_PASSWORD', ''),
+    'database': os.getenv('MYSQL_DATABASE', 'face_attendance')
 }
 
 def get_db_connection():
@@ -170,14 +170,21 @@ def train_model():
         return redirect(url_for('dashboard'))
     faces, ids = [], []
     for image_path in image_paths:
+        parts = os.path.basename(image_path).split("_")
+        if len(parts) < 3 or not parts[1].isdigit():
+            continue
         img_numpy = cv2.imread(image_path, cv2.IMREAD_GRAYSCALE)
-        student_id = int(os.path.split(image_path)[-1].split("_")[1])
+        if img_numpy is None:
+            continue
         faces.append(img_numpy)
-        ids.append(student_id)
+        ids.append(int(parts[1]))
+    if not faces:
+        flash("No valid training images found! Please capture student face images first.")
+        return redirect(url_for('dashboard'))
     recognizer = cv2.face.LBPHFaceRecognizer_create()
     recognizer.train(faces, np.array(ids))
     recognizer.write('trainer.yml')
-    flash("🧠 AI Model Trained Successfully! Ready for attendance.")
+    flash("AI Model Trained Successfully! Ready for attendance.")
     return redirect(url_for('dashboard'))
 
 # --- WEBCAM ROUTES ---
@@ -187,26 +194,36 @@ def capture_face(student_id):
     return render_template('capture.html', student_id=student_id)
 
 def generate_frames(student_id):
-    camera = cv2.VideoCapture(0) 
+    camera = cv2.VideoCapture(0)
+    if not camera.isOpened():
+        return
     face_classifier = cv2.CascadeClassifier('haarcascade_frontalface_default.xml')
     count = 0
-    while True:
-        success, frame = camera.read()
-        if not success: continue
-        gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
-        faces = face_classifier.detectMultiScale(gray, 1.3, 5)
-        for (x, y, w, h) in faces:
-            count += 1
-            cv2.imwrite(f"face_data/student_{student_id}_{count}.jpg", gray[y:y+h, x:x+w])
-            cv2.rectangle(frame, (x, y), (x+w, y+h), (255, 0, 0), 2)
-            cv2.putText(frame, f"Capturing Face: {count}/50", (x, y-10), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 255, 255), 2)
-        ret, buffer = cv2.imencode('.jpg', frame)
-        yield (b'--frame\r\nContent-Type: image/jpeg\r\n\r\n' + buffer.tobytes() + b'\r\n')
-        if count >= 50: break
-    camera.release()
+    try:
+        while True:
+            success, frame = camera.read()
+            if not success:
+                break
+            gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+            faces = face_classifier.detectMultiScale(gray, 1.3, 5)
+            for (x, y, w, h) in faces:
+                count += 1
+                cv2.imwrite(f"face_data/student_{student_id}_{count}.jpg", gray[y:y+h, x:x+w])
+                cv2.rectangle(frame, (x, y), (x+w, y+h), (255, 0, 0), 2)
+                cv2.putText(frame, f"Capturing Face: {count}/50", (x, y-10), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 255, 255), 2)
+            ret, buffer = cv2.imencode('.jpg', frame)
+            if not ret:
+                continue
+            yield (b'--frame\r\nContent-Type: image/jpeg\r\n\r\n' + buffer.tobytes() + b'\r\n')
+            if count >= 50:
+                break
+    finally:
+        camera.release()
 
 @app.route('/video_feed/<int:student_id>')
 def video_feed(student_id):
+    if 'loggedin' not in session:
+        abort(401)
     return Response(generate_frames(student_id), mimetype='multipart/x-mixed-replace; boundary=frame')
 
 # --- AR SCANNER ---
@@ -229,7 +246,11 @@ def attendance():
     return render_template('attendance.html')
 
 def generate_ar_frames():
+    if not os.path.exists('trainer.yml'):
+        return
     camera = cv2.VideoCapture(0)
+    if not camera.isOpened():
+        return
     recognizer = cv2.face.LBPHFaceRecognizer_create()
     recognizer.read('trainer.yml')
     face_classifier = cv2.CascadeClassifier('haarcascade_frontalface_default.xml')
@@ -237,46 +258,54 @@ def generate_ar_frames():
     villain_mask = cv2.imread('static/villain.png', cv2.IMREAD_UNCHANGED)
     marked_today = {}
     
-    while True:
-        success, frame = camera.read()
-        if not success: continue
-        gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
-        faces = face_classifier.detectMultiScale(gray, 1.3, 5)
-        
-        for (x, y, w, h) in faces:
-            student_id, confidence = recognizer.predict(gray[y:y+h, x:x+w])
+    try:
+        while True:
+            success, frame = camera.read()
+            if not success:
+                break
+            gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
+            faces = face_classifier.detectMultiScale(gray, 1.3, 5)
             
-            if confidence < 75:  # STRICTNESS SETTING
-                if spider_mask is not None:
-                    frame = overlay_transparent(frame, cv2.resize(spider_mask, (w, h)), x, y)
-                cv2.putText(frame, "HERO STUDENT", (x, y+h+25), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 255, 0), 2)
+            for (x, y, w, h) in faces:
+                student_id, confidence = recognizer.predict(gray[y:y+h, x:x+w])
                 
-                today_date = datetime.now().strftime("%Y-%m-%d")
-                if marked_today.get(student_id) != today_date:
-                    try:
-                        conn = get_db_connection()
-                        cursor = conn.cursor()
-                        cursor.execute("SELECT * FROM attendance WHERE student_id = %s AND date = %s", (student_id, today_date))
-                        if not cursor.fetchone():
-                            cursor.execute("INSERT INTO attendance (student_id, date, time, status) VALUES (%s, %s, %s, 'Present')", 
-                                           (student_id, today_date, datetime.now().strftime("%H:%M:%S")))
-                            conn.commit()
-                        marked_today[student_id] = today_date
-                        cursor.close()
-                        conn.close()
-                    except Exception: pass
-            else:
-                if villain_mask is not None:
-                    frame = overlay_transparent(frame, cv2.resize(villain_mask, (w, h)), x, y)
-                cv2.putText(frame, "VILLAIN DETECTED", (x, y+h+25), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 0, 255), 2)
-                
-        ret, buffer = cv2.imencode('.jpg', frame)
-        yield (b'--frame\r\nContent-Type: image/jpeg\r\n\r\n' + buffer.tobytes() + b'\r\n')
-    camera.release()
+                if confidence < 75:  # STRICTNESS SETTING
+                    if spider_mask is not None:
+                        frame = overlay_transparent(frame, cv2.resize(spider_mask, (w, h)), x, y)
+                    cv2.putText(frame, "HERO STUDENT", (x, y+h+25), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 255, 0), 2)
+                    
+                    today_date = datetime.now().strftime("%Y-%m-%d")
+                    if marked_today.get(student_id) != today_date:
+                        try:
+                            conn = get_db_connection()
+                            cursor = conn.cursor()
+                            cursor.execute("SELECT * FROM attendance WHERE student_id = %s AND date = %s", (student_id, today_date))
+                            if not cursor.fetchone():
+                                cursor.execute("INSERT INTO attendance (student_id, date, time, status) VALUES (%s, %s, %s, 'Present')", 
+                                               (student_id, today_date, datetime.now().strftime("%H:%M:%S")))
+                                conn.commit()
+                            marked_today[student_id] = today_date
+                            cursor.close()
+                            conn.close()
+                        except Exception:
+                            pass
+                else:
+                    if villain_mask is not None:
+                        frame = overlay_transparent(frame, cv2.resize(villain_mask, (w, h)), x, y)
+                    cv2.putText(frame, "VILLAIN DETECTED", (x, y+h+25), cv2.FONT_HERSHEY_SIMPLEX, 0.8, (0, 0, 255), 2)
+                    
+            ret, buffer = cv2.imencode('.jpg', frame)
+            if not ret:
+                continue
+            yield (b'--frame\r\nContent-Type: image/jpeg\r\n\r\n' + buffer.tobytes() + b'\r\n')
+    finally:
+        camera.release()
 
 @app.route('/ar_video_feed')
 def ar_video_feed():
+    if 'loggedin' not in session:
+        abort(401)
     return Response(generate_ar_frames(), mimetype='multipart/x-mixed-replace; boundary=frame')
 
 if __name__ == '__main__':
-    app.run(debug=True)
+    app.run(debug=os.getenv('FLASK_DEBUG', 'false').lower() == 'true')
