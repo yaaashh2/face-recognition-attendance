@@ -1,0 +1,4 @@
+flask
+mysql-connector-python
+opencv-contrib-python
+numpy
